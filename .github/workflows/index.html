@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>A.N.O.R.</title>
+<meta name="description" content="Arquivo Nacional de Ocorrências Residuais">
+<style>
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #ffffff;
+    color: #111;
+    font-family: 'Courier New', Courier, monospace;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* ========== BOOT SCREEN ========== */
+  #boot {
+    position: fixed;
+    inset: 0;
+    background: #000;
+    color: #0f0;
+    font-family: 'Courier New', Courier, monospace;
+    padding: 16px;
+    padding-top: 12vh;
+    z-index: 9999;
+    overflow: hidden;
+    transition: opacity 0.4s ease;
+  }
+  #boot.fade { opacity: 0; pointer-events: none; }
+  #boot::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      rgba(0, 255, 0, 0.04) 0px,
+      rgba(0, 255, 0, 0.04) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+    pointer-events: none;
+  }
+  #boot::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle, transparent 50%, rgba(0,0,0,0.6) 100%);
+    pointer-events: none;
+  }
+  #boot-text {
+    font-size: 13px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-break: break-word;
+    position: relative;
+    z-index: 1;
+    text-shadow: 0 0 4px rgba(0,255,0,0.5);
+  }
+  #boot-text .red   { color: #ff3b3b; text-shadow: 0 0 4px rgba(255,0,0,0.5); }
+  #boot-text .green { color: #3cff3c; }
+  #boot-text .dim   { color: #0a0; }
+  .cursor::after {
+    content: '█';
+    animation: blink 0.7s steps(1) infinite;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* ========== SITE ========== */
+  #site {
+    opacity: 0;
+    transition: opacity 0.7s ease;
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 14px;
+    position: relative;
+    z-index: 1;
+  }
+  #site.show { opacity: 1; }
+
+  /* ========== SELO GLOBAL (fixo no meio) ========== */
+  .watermark {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) rotate(-12deg);
+    width: 280px;
+    height: 280px;
+    opacity: 0.075;
+    pointer-events: none;
+    z-index: 999;
+  }
+  @media (max-width: 400px) {
+    .watermark { width: 220px; height: 220px; }
+  }
+
+  /* ========== DOCUMENTO ========== */
+  .doc {
+    border: 1px solid #111;
+    outline: 2px double #111;
+    outline-offset: 4px;
+    padding: 22px 18px;
+    margin: 26px 6px;
+    position: relative;
+    background: #fff;
+    overflow: hidden;
+  }
+  .corner {
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    border: 1px solid #111;
+    z-index: 2;
+  }
+  .corner.tl { top: 8px;  left: 8px;  border-right: none; border-bottom: none; }
+  .corner.tr { top: 8px;  right: 8px; border-left: none;  border-bottom: none; }
+  .corner.bl { bottom: 8px; left: 8px;  border-right: none; border-top: none; }
+  .corner.br { bottom: 8px; right: 8px; border-left: none;  border-top: none; }
+
+  .doc > * { position: relative; z-index: 1; }
+
+  .header {
+    border-top: 2px solid #111;
+    border-bottom: 2px solid #111;
+    padding: 8px 0;
+    text-align: center;
+    font-weight: bold;
+    letter-spacing: 1px;
+    margin-bottom: 16px;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .header small {
+    display: block;
+    font-weight: normal;
+    letter-spacing: 0;
+    margin-top: 4px;
+    font-size: 10px;
+  }
+
+  .meta {
+    border: 1px solid #111;
+    padding: 10px 12px;
+    margin-bottom: 18px;
+    font-size: 11px;
+    line-height: 1.7;
+    background: #fff;
+  }
+  .meta div { margin: 3px 0; }
+
+  .stamp {
+    display: inline-block;
+    border: 2px solid #8b0000;
+    color: #8b0000;
+    padding: 2px 8px;
+    font-weight: bold;
+    transform: rotate(-3deg);
+    margin: 3px 0;
+    letter-spacing: 1px;
+    font-size: 10px;
+  }
+  .classif {
+    display: inline-block;
+    border: 2px solid #111;
+    padding: 1px 6px;
+    font-weight: bold;
+    letter-spacing: 1px;
+    font-size: 10px;
+  }
+
+  h2 {
+    font-size: 13px;
+    margin: 20px 0 8px 0;
+    border-bottom: 1px dashed #111;
+    padding-bottom: 3px;
+    letter-spacing: 0.5px;
+  }
+  p {
+    margin: 8px 0;
+    font-size: 13px;
+    line-height: 1.7;
+    text-align: justify;
+  }
+  .box {
+    border: 1px solid #111;
+    padding: 10px 12px;
+    margin: 10px 0;
+    background: #fff;
+    font-size: 12px;
+    line-height: 1.7;
+  }
+  .red { color: #8b0000; font-weight: bold; }
+  .small { font-size: 11px; }
+  .center { text-align: center; }
+
+  ul { margin: 6px 0 6px 20px; padding: 0; font-size: 13px; line-height: 1.7; }
+  li { margin: 3px 0; }
+
+  .rubrica {
+    font-size: 11px;
+    text-align: right;
+    margin-top: 20px;
+    line-height: 1.7;
+  }
+  .rubrica span {
+    display: inline-block;
+    border-bottom: 1px solid #111;
+    width: 60px;
+    height: 14px;
+    margin-left: 6px;
+  }
+
+  .doc-footer {
+    border-top: 1px solid #111;
+    margin-top: 20px;
+    padding-top: 6px;
+    font-size: 10px;
+    text-align: center;
+    letter-spacing: 0.5px;
+  }
+
+  .cover-title {
+    text-align: center;
+    margin-top: 40px;
+    font-size: 40px;
+    font-weight: bold;
+    letter-spacing: 6px;
+  }
+  .cover-sub {
+    text-align: center;
+    margin-top: 8px;
+    font-size: 13px;
+    letter-spacing: 2px;
+    line-height: 1.8;
+  }
+  .cover-divider {
+    margin: 26px auto 0 auto;
+    width: 60%;
+    border-top: 1px solid #111;
+  }
+  .cover-titulo {
+    text-align: center;
+    margin-top: 22px;
+    font-size: 14px;
+    letter-spacing: 1px;
+    line-height: 2;
+  }
+
+  @media (max-width: 400px) {
+    .doc { padding: 18px 14px; margin: 20px 4px; }
+    p { font-size: 12.5px; }
+    h2 { font-size: 12.5px; }
+    .cover-title { font-size: 34px; letter-spacing: 4px; }
+  }
+
+  @keyframes flicker {
+    0% { opacity: 0; }
+    10% { opacity: 0.6; }
+    20% { opacity: 0.2; }
+    30% { opacity: 0.9; }
+    40% { opacity: 0.5; }
+    100% { opacity: 1; }
+  }
+  #site.show { animation: flicker 0.5s ease-out; }
+</style>
+</head>
+<body>
+
+<!-- ===================== BOOT SCREEN ===================== -->
+<div id="boot">
+  <pre id="boot-text"></pre>
+</div>
+
+<!-- ===================== SELO SVG ===================== -->
+<svg width="0" height="0" style="position:absolute;">
+  <defs>
+    <symbol id="selo-anor" viewBox="0 0 400 400">
+      <circle cx="200" cy="200" r="190" fill="none" stroke="#111" stroke-width="4"/>
+      <circle cx="200" cy="200" r="176" fill="none" stroke="#111" stroke-width="1.5"/>
+      <circle cx="200" cy="200" r="118" fill="none" stroke="#111" stroke-width="2.5"/>
+      <circle cx="200" cy="200" r="108" fill="none" stroke="#111" stroke-width="1"/>
+      <path id="cs" d="M 60,200 A 140,140 0 0 1 340,200" fill="none"/>
+      <text font-family="Courier New, monospace" font-size="15" font-weight="bold" letter-spacing="3" fill="#111">
+        <textPath href="#cs" startOffset="50%" text-anchor="middle">ARQUIVO NACIONAL DE OCORRÊNCIAS RESIDUAIS</textPath>
+      </text>
+      <path id="ci" d="M 60,200 A 140,140 0 0 0 340,200" fill="none"/>
+      <text font-family="Courier New, monospace" font-size="13" font-weight="bold" letter-spacing="4" fill="#111">
+        <textPath href="#ci" startOffset="50%" text-anchor="middle">★ USO INTERNO ★ CÓPIA ÚNICA ★</textPath>
+      </text>
+      <text x="200" y="195" font-family="Courier New, monospace" font-size="52" font-weight="bold" letter-spacing="6" fill="#111" text-anchor="middle">A.N.O.R.</text>
+      <line x1="130" y1="215" x2="270" y2="215" stroke="#111" stroke-width="1.5"/>
+      <text x="200" y="236" font-family="Courier New, monospace" font-size="10" letter-spacing="2" fill="#111" text-anchor="middle">NÃO DISTRIBUIR</text>
+      <path d="M 155,258 Q 175,244 200,258 T 245,258" fill="none" stroke="#111" stroke-width="2.2" stroke-linecap="round"/>
+      <text x="200" y="290" font-family="Courier New, monospace" font-size="12" fill="#111" text-anchor="middle" letter-spacing="8">★ ★ ★</text>
+      <text x="200" y="312" font-family="Courier New, monospace" font-size="10" letter-spacing="3" fill="#111" text-anchor="middle">FUNDADA EM 19██</text>
+    </symbol>
+  </defs>
+</svg>
+
+<!-- ===================== SELO GLOBAL ===================== -->
+<svg class="watermark" viewBox="0 0 400 400"><use href="#selo-anor"/></svg>
+
+<!-- ===================== SITE ===================== -->
+<main id="site">
+
+  <!-- CAPA -->
+  <section class="doc">
+    <div class="corner tl"></div><div class="corner tr"></div>
+    <div class="corner bl"></div><div class="corner br"></div>
+
+    <div style="text-align:center; border-bottom:1px solid #111; padding-bottom:8px; font-size:11px; letter-spacing:2px;">
+      USO INTERNO — CÓPIA ÚNICA — NÃO REPRODUZIR
+    </div>
+    <div class="cover-title">A.N.O.R.</div>
+    <div class="cover-sub">ARQUIVO NACIONAL<br>DE OCORRÊNCIAS RESIDUAIS</div>
+    <div class="cover-divider"></div>
+    <div class="cover-titulo">
+      <strong>MANUAL DE ABERTURA</strong><br>
+      DOCUMENTO INSTITUCIONAL
+    </div>
+    <div style="text-align:center; margin-top:20px;">
+      <span class="classif">CLASSIFICAÇÃO: OLHO-NEGRO</span>
+    </div>
+    <div style="text-align:center; margin-top:10px;">
+      <span class="stamp">VAZAMENTO NÃO AUTORIZADO</span>
+    </div>
+    <div style="text-align:right; margin-top:24px; font-size:11px;">
+      Rubrica do proprietário:<br>
+      <span style="display:inline-block; border-bottom:1px solid #111; width:90px; height:16px; margin-top:4px;"></span>
+    </div>
+    <div class="doc-footer" style="color:#8b0000; font-weight:bold; letter-spacing:1px;">
+      SE VOCÊ ESTÁ LENDO ESTE DOCUMENTO, A LEITURA É MONITORADA.
+    </div>
+  </section>
+
+  <!-- PÁGINA 1 -->
+  <section class="doc">
+    <div class="corner tl"></div><div class="corner tr"></div>
+    <div class="corner bl"></div><div class="corner br"></div>
+
+    <div class="header">
+      A.N.O.R. — ARQUIVO NACIONAL DE OCORRÊNCIAS RESIDUAIS
+      <small>DOCUMENTO INTERNO — CÓPIA ÚNICA — NÃO REPRODUZIR</small>
+    </div>
+
+    <div class="meta">
+      <div><strong>DOCUMENTO Nº:</strong> A-0001/20██ (REVISÃO 4)</div>
+      <div><strong>CLASSIFICAÇÃO:</strong> <span class="classif">OLHO-NEGRO</span></div>
+      <div><strong>TÍTULO:</strong> MANUAL DE ABERTURA — O QUE É A A.N.O.R.</div>
+      <div><strong>DISTRIBUIÇÃO:</strong> NOVOS AGENTES (NÍVEL 1)</div>
+      <div><strong>STATUS:</strong> <span class="stamp">VAZAMENTO NÃO AUTORIZADO</span></div>
+    </div>
+
+    <h2>1. O QUE É A A.N.O.R.</h2>
+    <p>A A.N.O.R. — Arquivo Nacional de Ocorrências Residuais — é uma instituição de contenção, estudo e neutralização de ocorrências anômalas em território nacional.</p>
+    <p>"Ocorrência residual" é o termo técnico desta instituição para aquilo que não deveria existir, existe, e resiste a explicação. O nome foi escolhido por razões históricas e permanece por razões burocráticas. Não é uma descrição precisa do que contemos.</p>
+    <p>Contemos o que sobra. E o que sobra, frequentemente, não é pouco.</p>
+
+    <h2>2. O QUE CONTEMOS</h2>
+    <p>Ocorrências residuais são classificadas em duas naturezas:</p>
+    <ul>
+      <li><strong>RESÍDUO DE ORIGEM REMOVIDA</strong> — a anomalia persiste após a remoção de sua origem. A origem já não existe. O resíduo, sim.</li>
+      <li><strong>RESÍDUO DE ORIGEM DESCONHECIDA</strong> — a anomalia existe sem origem identificável. Não há registro de remoção. A própria anomalia é o que há.</li>
+    </ul>
+    <p>A A.N.O.R. não classifica ocorrências por periculosidade. Classifica por persistência. Perigo pressupõe ameaça. Uma ocorrência residual não ameaça — ela permanece. Isso é suficiente para justificar contenção.</p>
+    <p>Contenção, aqui, não significa manter preso. Significa manter registrado. Uma ocorrência que ninguém registra tende a se espalhar. Uma ocorrência que todos registram tende a desaparecer do mundo comum.</p>
+    <p>O arquivo é a contenção.</p>
+
+    <h2>3. SOBRE O SIGILO</h2>
+    <p>A A.N.O.R. não é uma instituição discreta.</p>
+    <p>Ela opera fora de qualquer registro público, ministerial, orçamentário ou judicial. Não possui CNPJ. Não possui sede declarada. Não possui funcionários registrados. Não possui vínculo com nenhum órgão conhecido.</p>
+    <p>Um agente da A.N.O.R. não é um funcionário da A.N.O.R. Ele é, oficialmente, um cidadão comum com ocupação declarada em outra área. Se questionado, negará tudo. Se pressionado, negará com mais ênfase.</p>
+    <p>O sigilo da A.N.O.R. não é uma política de segurança. É uma condição de existência. Uma instituição que lida com o que não deveria existir precisa operar fora do alcance de quem poderia perguntar demais.</p>
+    <div class="box small">
+      Se a A.N.O.R. viesse a público, três coisas aconteceriam, nesta ordem:<br>
+      (a) metade das ocorrências registradas desapareceria do arquivo;<br>
+      (b) a outra metade ficaria mais ativa;<br>
+      (c) o público perguntaria por que a A.N.O.R. existia, e a resposta seria pior do que a pergunta.
+    </div>
+
+    <div class="doc-footer">DOCUMENTO A-0001/20██ — PÁGINA 1</div>
+  </section>
+
+  <!-- PÁGINA 2 -->
+  <section class="doc">
+    <div class="corner tl"></div><div class="corner tr"></div>
+    <div class="corner bl"></div><div class="corner br"></div>
+
+    <h2>4. NÍVEIS DE SIGILO</h2>
+    <ul>
+      <li><strong>NÍVEL 0 — SILÊNCIO EXTERNO:</strong> nenhuma informação sobre a A.N.O.R. pode sair para fora da instituição, sob qualquer circunstância.</li>
+      <li><strong>NÍVEL 1 — SILÊNCIO INTERNO:</strong> informações restritas a setores específicos. Um agente do Setor 1 não pergunta o que o Setor 3 faz.</li>
+      <li><strong>NÍVEL 2 — SILÊNCIO CRUZADO:</strong> informações restritas à própria corrente. Estudo não compartilha dados com Neutralização, e vice-versa, exceto por protocolo formal autorizado pela Coordenação.</li>
+      <li><strong>NÍVEL 3 — SILÊNCIO ABSOLUTO:</strong> informações que não podem ser mencionadas nem dentro da instituição. Existem três registros sob este nível. Este manual não menciona quais são.</li>
+    </ul>
+    <p>Um agente que fala demais não é demitido. É arquivado. A diferença será explicada no Módulo 7.</p>
+
+    <h2>5. CLASSIFICAÇÃO DE OCORRÊNCIAS</h2>
+    <ul>
+      <li><strong>OLHO-BRANCO</strong> — manifestação intermitente, sem padrão detectável. Baixa prioridade.</li>
+      <li><strong>OLHO-CINZA</strong> — manifestação com padrão identificado, neutralizável por protocolo padrão.</li>
+      <li><strong>OLHO-NEGRO</strong> — manifestação com padrão identificado e resistente a neutralização. Requer agente de plantão permanente.</li>
+      <li><strong>OLHO-VAZIO</strong> — manifestação que não segue padrão algum e não responde a protocolo conhecido. Classificação provisória. Será revisada.</li>
+      <li><strong>OLHO-FECHADO</strong> — manifestação que, uma vez registrada, não pode ser mencionada fora do arquivo. A leitura deste item por agente não autorizado constitui infração grave.</li>
+    </ul>
+    <p class="small red">Nota manuscrita à margem, no exemplar do Setor 3: "existe uma quinta?" — sem assinatura.</p>
+
+    <h2>6. A DIVISÃO INTERNA</h2>
+    <p>A A.N.O.R. não é uma instituição una. É uma instituição em conflito consigo mesma. Este manual não esconde isso. Esconder seria pior.</p>
+    <div class="box">
+      <strong>CORRENTE DE ESTUDO (Setores 1, 2, 4 e 5)</strong><br><br>
+      Defende que ocorrências residuais devem ser estudadas, compreendidas e, quando possível, neutralizadas por meio de entendimento.<br><br>
+      <em>Argumento: o que se entende, pode ser encerrado. O que se ignora, permanece.</em>
+    </div>
+    <div class="box">
+      <strong>CORRENTE DE NEUTRALIZAÇÃO (Setores 3 e 6)</strong><br><br>
+      Defende que ocorrências residuais devem ser neutralizadas imediatamente, sem estudo prévio.<br><br>
+      <em>Argumento: o que se estuda, cresce. O que se ignora, permanece — mas pode ser apagado.</em>
+    </div>
+    <p>Nenhuma das correntes está errada. Nenhuma das correntes está certa. Ambas operam sob o mesmo teto e sob a mesma assinatura. Ambas respondem ao proprietário.</p>
+    <p>Ambas, ocasionalmente, escondem coisas uma da outra.</p>
+
+    <div class="doc-footer">DOCUMENTO A-0001/20██ — PÁGINA 2</div>
+  </section>
+
+  <!-- PÁGINA 3 -->
+  <section class="doc">
+    <div class="corner tl"></div><div class="corner tr"></div>
+    <div class="corner bl"></div><div class="corner br"></div>
+
+    <h2>7. ESTRUTURA DE SETORES</h2>
+    <ul>
+      <li>Setor 1 — Recepção e Triagem <strong>[ESTUDO]</strong></li>
+      <li>Setor 2 — Arquivo Morto <strong>[ESTUDO]</strong></li>
+      <li>Setor 3 — Neutralização Urbana <strong>[NEUTRALIZAÇÃO]</strong></li>
+      <li>Setor 4 — Estudo de Campo <strong>[ESTUDO]</strong></li>
+      <li>Setor 5 — Memória e Registro <strong>[ESTUDO]</strong></li>
+      <li>Setor 6 — ██████████████████ <strong>[NEUTRALIZAÇÃO]</strong></li>
+    </ul>
+    <p>O Setor 6 não recebe novos agentes. Não pergunte sobre o Setor 6. A pergunta não é proibida — a resposta é.</p>
+    <p class="small red">Nota manuscrita à margem, no exemplar do Setor 1: "eles não estão estudando nada no 6. não sei o que estão fazendo, mas não é estudo" — sem assinatura.</p>
+
+    <h2>8. O QUE FAZEMOS</h2>
+    <ul>
+      <li><strong>ARQUIVAMENTO</strong> — registrar e catalogar ocorrências em território nacional. [Corrente de Estudo]</li>
+      <li><strong>ESTUDO</strong> — compreender a natureza, origem e comportamento da ocorrência. [Corrente de Estudo]</li>
+      <li><strong>NEUTRALIZAÇÃO</strong> — reduzir ou eliminar a manifestação da ocorrência. [Corrente de Neutralização]</li>
+      <li><strong>MANUTENÇÃO</strong> — garantir que ocorrências neutralizadas não retornem e que ocorrências ativas não se espalhem. [Ambas as correntes]</li>
+      <li>██████████████████████████████████████████ [Apenas Setor 6. Leitura não autorizada neste manual.]</li>
+    </ul>
+
+    <h2>9. O QUE NÃO FAZEMOS</h2>
+    <p>Esta seção existe porque novos agentes perguntam.</p>
+    <p>A A.N.O.R. não:</p>
+    <ul>
+      <li>comunica-se com o resíduo;</li>
+      <li>responde ao resíduo;</li>
+      <li>pronuncia em voz alta o nome de qualquer pessoa, lugar ou coisa associada a uma ocorrência;</li>
+      <li>pergunta a si mesma por que uma ocorrência específica ainda existe;</li>
+      <li>discute, fora do registro oficial, qual corrente está certa.</li>
+    </ul>
+    <p>Esta última é a mais importante. Será cobrada em avaliação.</p>
+
+    <div class="doc-footer">DOCUMENTO A-0001/20██ — PÁGINA 3</div>
+  </section>
+
+  <!-- PÁGINA 4 -->
+  <section class="doc">
+    <div class="corner tl"></div><div class="corner tr"></div>
+    <div class="corner bl"></div><div class="corner br"></div>
+
+    <h2>10. AVISO A NOVOS AGENTES</h2>
+    <p>Você pode, em algum momento durante seu trabalho, reconhecer uma ocorrência residual.</p>
+    <p>Você pode sentir que já viu aquilo antes. Que já ouviu aquele som. Que conhece aquele nome.</p>
+    <p>Isso é esperado. Não é memória. É resíduo.</p>
+    <p>Não tente lembrar. Não tente confirmar. Não pergunte a colegas se eles também reconhecem.</p>
+    <p>Se você reconhecer uma ocorrência residual e ela reconhecer você de volta, comunique imediatamente ao seu supervisor e aguarde instruções no local. Não saia do setor.</p>
+    <p>Se, ao comunicar o fato, seu supervisor pertencer à corrente oposta à sua, comunique também ao supervisor dele. E ao supervisor do supervisor. Não confie no primeiro relato.</p>
+    <p>Se, ao comunicar o fato, você perceber que seu supervisor não parece surpreso, pare de comunicar. Comunique à Coordenação. Diretamente.</p>
+
+    <h2>11. NOTA DA COORDENAÇÃO</h2>
+    <p>Este manual foi escrito para ser lido uma vez. Se você precisar lê-lo uma segunda vez para entender, leia.</p>
+    <p>Se você precisar lê-lo uma terceira vez, pare. Não porque seja proibido. Porque, na terceira vez, você não estará lendo o mesmo manual.</p>
+    <p>Sobre o sigilo: ele não é uma escolha. É a única forma de uma instituição que contém o impossível continuar existindo. O impossível não pode saber que está contido. Se souber, deixa de ser contido.</p>
+    <p>Sobre a divisão: ela é necessária. Uma instituição que estuda sem neutralizar é uma instituição que vira museu de si mesma. Uma instituição que neutraliza sem estudar é uma instituição que apaga coisas que não sabe o que são.</p>
+    <p>Nenhuma das duas metades sobrevive sozinha. As duas juntas também não. Essa é a nossa condição.</p>
+    <p>Recomendo que ninguém pergunte por que esta nota está aqui. Ela está aqui porque foi necessário colocá-la.</p>
+    <p>E recomendo, sobretudo, que ninguém pergunte o que significa "arquivado" no Módulo 7.</p>
+
+    <div class="rubrica">
+      — Coordenação ████████████<br>
+      A.N.O.R. <span></span>
+    </div>
+
+    <div class="doc-footer">FIM DO DOCUMENTO A-0001/20██ — PÁGINA 4</div>
+  </section>
+
+  <!-- RODAPÉ FINAL -->
+  <div style="text-align:center; padding:30px 14px 50px 14px; font-size:11px; letter-spacing:1px; color:#111;">
+    — FIM DO ARQUIVO VAZADO —<br>
+    <span style="color:#8b0000; font-weight:bold;">NÃO REPASSE ESTE ARQUIVO.</span>
+  </div>
+
+</main>
+
+<!-- ===================== SCRIPT ===================== -->
+<script>
+(function () {
+  var bootEl = document.getElementById('boot');
+  var textEl = document.getElementById('boot-text');
+  var siteEl = document.getElementById('site');
+
+  var lines = [
+    { t: '> INICIANDO SESSÃO SEGURA...',        d: 120 },
+    { t: '> CONEXÃO ESTABELECIDA',              d: 120 },
+    { t: '> VERIFICANDO CREDENCIAIS...',        d: 150 },
+    { t: '> AGENTE: ████-████-██',              d: 150 },
+    { t: '> SETOR: NÃO IDENTIFICADO',           d: 130 },
+    { t: '> AUTENTICAÇÃO: FALHA',               d: 180, c: 'red' },
+    { t: '> TENTANDO ROTA ALTERNATIVA...',      d: 130 },
+    { t: '> ROTA: ATIVA',                       d: 130, c: 'green' },
+    { t: '> DESCRIPTOGRAFANDO ARQUIVO...',      d: 130 },
+    { t: '> ████████████████████ 100%',         d: 150 },
+    { t: '> ACESSO CONCEDIDO',                  d: 150, c: 'green' },
+    { t: '> BEM-VINDO, AGENTE.',                d: 150, c: 'green' },
+    { t: '',                                    d: 100 },
+    { t: '> ABRINDO ARQUIVO A.N.O.R...',        d: 120, c: 'dim' }
+  ];
+
+  var i = 0;
+  var buffer = '';
+
+  function next() {
+    if (i >= lines.length) {
+      setTimeout(function () {
+        bootEl.classList.add('fade');
+        setTimeout(function () { siteEl.classList.add('show'); }, 400);
+        setTimeout(function () { bootEl.style.display = 'none'; }, 900);
+      }, 300);
+      return;
+    }
+    var line = lines[i++];
+    var cls = line.c ? ' class="' + line.c + '"' : '';
+    buffer += '<span' + cls + '>' + escapeHtml(line.t) + '</span>\n';
+    textEl.innerHTML = buffer + '<span class="cursor"></span>';
+    setTimeout(next, line.d);
+  }
+
+  function escapeHtml(s) {
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  setTimeout(next, 150);
+})();
+</script>
+
+</body>
+</html>
